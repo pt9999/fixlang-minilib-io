@@ -1,7 +1,7 @@
 [general]
 name = "minilib-io"
-version = "0.10.1"
-fix_version = "1.6.0"
+version = "0.11.0-alpha.1"
+fix_version = "1.7.0"
 authors = ["pt9999"]
 license = "MIT"
 
@@ -31,22 +31,22 @@ files = [
 
 [[dependencies]]
 name = "time"
-version = "2.0.0"
+version = "2.0.1"
 git = { url = "https://github.com/tttmmmyyyy/fixlang-time.git" }
 
 [[dependencies]]
 name = "minilib-common"
-version = "0.15.0"
+version = "0.16.0"
 # path = "../fixlang-minilib-common"
 git = { url = "https://github.com/pt9999/fixlang-minilib-common.git" }
 
 [[dependencies]]
 name = "minilib-binary"
-version = "0.8.0"
+version = "0.9.0"
 # path = "../fixlang-minilib-binary"
 git = { url = "https://github.com/pt9999/fixlang-minilib-binary.git" }
 
 [[test_dependencies]]
 name = "asynctask"
-version = "2.0.1"
+version = "3.0.0"
 git = { url = "https://github.com/tttmmmyyyy/fixlang-asynctask.git" }

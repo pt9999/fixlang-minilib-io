@@ -1,13 +1,13 @@
-proj_file_hash = "20fb71db75fb668bf0e43c6c7b7c358b"
+proj_file_hash = "ac6f5dacdc64d98d118aad27cae7764b"
 
 [[dependencies]]
 name = "asynctask"
-version = "2.0.1"
-path = ".fixlang/deps/asynctask_2.0.1"
+version = "3.0.0"
+path = ".fixlang/deps/asynctask_3.0.0"
 
 [dependencies.git]
 repo = "https://github.com/tttmmmyyyy/fixlang-asynctask.git"
-rev = "2f3a8ab7254ffeb50372e588ac6f188cd14aaf4b"
+rev = "ecb0f2160063d5045c2125b82adb55b27d8e869e"
 
 [[dependencies]]
 name = "character"
@@ -20,21 +20,21 @@ rev = "fd75a6634ec0c919f2d1703112d25da9a3c2346e"
 
 [[dependencies]]
 name = "minilib-binary"
-version = "0.8.0"
-path = ".fixlang/deps/minilib-binary_0.8.0"
+version = "0.9.0"
+path = ".fixlang/deps/minilib-binary_0.9.0"
 
 [dependencies.git]
 repo = "https://github.com/pt9999/fixlang-minilib-binary.git"
-rev = "b44db583ed009437909a88754e68dd5279c55f59"
+rev = "325a34e548eac90256c2f0cc7eb6d668a3ffc97a"
 
 [[dependencies]]
 name = "minilib-common"
-version = "0.15.2"
-path = ".fixlang/deps/minilib-common_0.15.2"
+version = "0.16.0"
+path = ".fixlang/deps/minilib-common_0.16.0"
 
 [dependencies.git]
 repo = "https://github.com/pt9999/fixlang-minilib-common.git"
-rev = "81038f9956881b9d8e0f46859232e90da5d154ea"
+rev = "32fdac590842eac49a518706cae88c50069c5b8d"
 
 [[dependencies]]
 name = "time"
