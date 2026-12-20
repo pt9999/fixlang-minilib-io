@@ -33,6 +33,12 @@ import Time::Time;
 //
 // # Parameters
 // - `file_path`: a file path
+//
+// # Example
+// ```fix
+// let b = *file_exists("./README.md");
+// assert_eq(|_|"", true, b)
+// ```
 file_exists: [m: MonadIO] String -> m Bool;
 file_exists = |file_path| lift_io $ do {
     pure();;    // make it lazy
@@ -50,6 +56,12 @@ file_exists = |file_path| lift_io $ do {
 //
 // # Parameters
 // - `dir_path`: a directory path
+//
+// # Example
+// ```fix
+// let b = *directory_exists("./lib/io");
+// assert_eq(|_|"", true, b)
+// ```
 directory_exists: [m: MonadIO] String -> m Bool;
 directory_exists = |dir_path| lift_io $ do {
     pure();;    // make it lazy
@@ -74,11 +86,18 @@ namespace FileStat {
     //
     // # Parameters
     // - `file_path`: a file path
+    //
+    // # Example
+    // ```fix
+    // let st = *stat("./README.md").try(undefined);
+    // println("filesize=" + st.st_size.to_string);;
+    // assert_eq(|_|"", true, st.is_file)
+    // ```
     stat: [m: MonadIOFail] String -> m FileStat;
     stat = |file_path| _stat_or_lstat(file_path, true);
 
     // `lstat(file_path)` retrieves information about the file pointed to by `file_path`.
-    // If `file_path` is a symbolic link, it retrieves information about the symbolic link itself, 
+    // If `file_path` is a symbolic link, it retrieves information about the symbolic link itself,
     // not the file it references.
     //
     // For detials, see Linux manual page for [lstat(2)](https://man7.org/linux/man-pages/man2/lstat.2.html)
@@ -97,7 +116,7 @@ namespace FileStat {
         let data = Array::fill(16, 0_U64);
         let (data, res) = *data.mutate_elements_io(|p_data|
             file_path.borrow_c_str_io(|p_filepath|
-                FFI_CALL_IO[CInt minilib_iofs_stat_or_lstat(Ptr, Ptr, CInt), p_filepath, p_data, 
+                FFI_CALL_IO[CInt minilib_iofs_stat_or_lstat(Ptr, Ptr, CInt), p_filepath, p_data,
                     if is_stat { 1.c_int } else { 0.c_int }
                 ]
             )
@@ -202,16 +221,20 @@ namespace FileStat {
 //--------------------------------------------------------------------------
 
 // `find_files(dir_path)` finds all files under
-// specified directory and its subdirectories.
-//
-// Example:
-// ```
-// find_files("./lib")
-// ==> ["./lib/io/errno.fix","./lib/io/file_system.fix","./lib/io/path.fix","./lib/io/platform.fix","./lib/io/signal.fix"]
-// ```
+// specified directory and its subdirectories recursively.
 //
 // # Parameters
 // - `dir_path`: a directory path
+//
+// # Returns
+// Filepaths which are found by recursive-search in the specified directory and its subdirectories.
+//
+// # Example
+// ```fix
+// let files = *find_files("./lib").try(undefined);
+// assert_eq(|_|"", ["./lib/io/errno.fix","./lib/io/file_system.fix",
+//    "./lib/io/path.fix","./lib/io/platform.fix","./lib/io/signal.fix"], files)
+// ```
 find_files: [m: MonadIOFail] String -> m (Array String);
 find_files = |dir_path| lift_iofail $ do {
     pure();;    // make it lazy
@@ -234,11 +257,19 @@ find_files = |dir_path| lift_iofail $ do {
 };
 
 // Lists a directory.
-// Returns filenames in the specified directory.
-// The filenames will be sorted in lexicographical order.
 //
 // # Parameters
 // - `dir_path`: a directory path
+//
+// # Returns
+// Filenames (sorted in lexicographical order) in the specified directory.
+//
+// # Example
+// ```fix
+// let files = *list_dir("./lib/io").try(undefined);
+// assert_eq(|_|"", ["errno.fix", "file_system.fix", "path.fix", "platform.fix",
+//                   "signal.fix"], files)
+// ```
 list_dir: [m: MonadIOFail] String -> m (Array String);
 list_dir = |dir_path| lift_iofail $ do {
     pure();;    // make it lazy
@@ -315,15 +346,22 @@ _readdir = |dir_handle| lift_iofail $ do {
 //  Directory
 //--------------------------------------------------------------------------
 
-// `make_dirs(dir_path, mode)` creates specified directory
-// as well as its parent directories recursively.
+// Creates specified directory as well as its parent directories recursively.
+//
 // If the directory already exists, it does nothing.
+//
 // If `mode` is `none()`, octal 0777 is used as a mode.
 // This mode is modified by the process's umask in the usual way.
 //
 // # Parameters
 // - `dir_path`: the directory path to be created
 // - `mode`: `some()` of a file mode of the created directories, or `none()`
+//
+// # Example
+// ```fix no_run
+// make_dirs("./aaa/bbb/ccc", none()).try(undefined);;
+// make_dirs("./aaa/bbb/ccc", some(0o0700_U32)).try(undefined) // Prohibit access by others
+// ```
 make_dirs: [m: MonadIOFail] String -> Option U32 -> m ();
 make_dirs = |dir_path, mode| lift_iofail $ do {
     pure();;    // make it lazy
@@ -339,13 +377,22 @@ make_dirs = |dir_path, mode| lift_iofail $ do {
     mkdir(dir_path, mode)
 };
 
-// `mkdir(dir_path, mode)` creates a directory.
+// Creates a directory.
+//
+// This function raises an error if the parent directory does not exist.
+//
 // If `mode` is `none()`, octal 0777 is used as a mode.
 // This mode is modified by the process's umask in the usual way.
 //
 // # Parameters
 // - `dir_path`: the directory path to be created
 // - `mode`: `some()` of a file mode of the created directory, or `none()`
+//
+// # Example
+// ```fix no_run
+// mkdir("./aaa/bbb/ccc", none()).try(undefined);;
+// mkdir("./aaa/bbb/ccc", some(0o0700_U32)).try(undefined) // Prohibit access by others
+// ```
 mkdir: [m: MonadIOFail] String -> Option U32 -> m ();
 mkdir = |path, mode| lift_iofail $ do {
     pure();;    // make it lazy
@@ -364,6 +411,11 @@ mkdir = |path, mode| lift_iofail $ do {
 //
 // # Parameters
 // - `dir_path`: the directory path to be deleted
+//
+// # Example
+// ```fix no_run
+// rmdir("./aaa/bbb/ccc").try(undefined)
+// ```
 rmdir: [m: MonadIOFail] String -> m ();
 rmdir = |path| lift_iofail $ do {
     pure();;    // make it lazy
@@ -378,6 +430,13 @@ rmdir = |path| lift_iofail $ do {
 };
 
 // `getcwd` returns an absolute pathname of the current working directory.
+//
+// # Example
+// ```fix no_run
+// let path = *getcwd.try(undefined);
+// // ==> `path` is the current working directory
+// # pure()
+// ```
 getcwd: [m: MonadIOFail] m String;
 getcwd = lift_iofail $ do {
     pure();;    // make it lazy
@@ -397,6 +456,11 @@ getcwd = lift_iofail $ do {
 //
 // # Parameters
 // - `dir_path`: a directory path
+//
+// # Example
+// ```fix no_run
+// chdir("/aaa/bbb/ccc").try(undefined)
+// ```
 chdir: [m: MonadIOFail] Path -> m ();
 chdir = |path| lift_iofail $ do {
     pure();;    // make it lazy
@@ -420,6 +484,13 @@ chdir = |path| lift_iofail $ do {
 //
 // # Parameters
 // - `path`: a file or directory path, which may be a relative path
+//
+// # Example
+// ```fix no_run
+// let path = *realpath("./lib/io").try(undefined);
+// // ==> `path` is the absolute path for "./lib/io"
+// # pure()
+// ```
 realpath: [m: MonadIOFail] String -> m String;
 realpath = |path| lift_iofail $ do {
     pure();;    // make it lazy
@@ -441,6 +512,12 @@ realpath = |path| lift_iofail $ do {
 // # Parameters
 // - `path`: a file path to be created
 // - `mode`: a file mode of the created file
+//
+// # Example
+// ```fix no_run
+// let fd = *creat("./new_file", 0o0644_U32).try(undefined);
+// # pure()
+// ```
 creat: [m: MonadIOFail] String -> U32 -> m CInt;
 creat = |path, mode| lift_iofail $ do {
     pure();;    // make it lazy
@@ -461,6 +538,12 @@ creat = |path, mode| lift_iofail $ do {
 // # Parameters
 // - `target`: a file path the symolic link refers to
 // - `link_path`: a path of the symbolic link
+//
+// # Example
+// ```fix no_run
+// symlink("/usr/bin/ls", "./myls").try(undefined);;
+// # pure()
+// ```
 symlink: [m: MonadIOFail] String -> String -> m ();
 symlink = |target, link_path| lift_iofail $ do {
     pure();;    // make it lazy
@@ -482,6 +565,12 @@ symlink = |target, link_path| lift_iofail $ do {
 //
 // # Parameters
 // - `path`: a file path to be deleted
+//
+// # Example
+// ```fix no_run
+// unlink("an-old-file").try(undefined);;
+// # pure()
+// ```
 unlink: [m: MonadIOFail] String -> m ();
 unlink = |path| lift_iofail $ do {
     pure();;    // make it lazy
@@ -503,6 +592,12 @@ unlink = |path| lift_iofail $ do {
 //
 // # Parameters
 // - `path`: a path to be deleted
+//
+// # Example
+// ```fix no_run
+// unlink_if_exists("an-old-file").try(undefined);;
+// # pure()
+// ```
 unlink_if_exists: [m: MonadIOFail] String -> m ();
 unlink_if_exists = |path| lift_iofail $ do {
     let res = *lstat(path).to_result_t;
@@ -516,6 +611,14 @@ unlink_if_exists = |path| lift_iofail $ do {
 // # Parameters
 // - `fd`: a file descriptor
 // - `mode` a file open mode, such as "r", "w", "a" etc.
+//
+// # Example
+// ```fix no_run
+// let handle = *fdopen(1.c_int, "w").try(undefined);
+// write_string(handle, "Hello world!\n").try(undefined);;
+// flush(handle);;
+// # pure()
+// ```
 fdopen: [m: MonadIOFail] CInt -> String -> m IOHandle;
 fdopen = |fd, mode| lift_iofail $ do {
     pure();;    // make it lazy
@@ -534,6 +637,12 @@ fdopen = |fd, mode| lift_iofail $ do {
 // read-end of the pipe, and `write_fd` is the file descriptor of write-end of the pipe.
 //
 // For details, see Linux manual page for [pipe(2)](https://man7.org/linux/man-pages/man2/pipe.2.html).
+//
+// # Example
+// ```fix no_run
+// let (read_fd, write_fd) = *pipe.try(undefined);
+// # pure()
+// ```
 pipe: [m: MonadIOFail] m (CInt, CInt);
 pipe = lift_iofail $ do {
     pure();;    // make it lazy
@@ -554,6 +663,16 @@ pipe = lift_iofail $ do {
 // read-end of the pipe, and `write_fd` is the stream of write-end of the pipe.
 //
 // For details, see Linux manual page for [pipe(2)](https://man7.org/linux/man-pages/man2/pipe.2.html).
+//
+// # Example
+// ```fix no_run
+// let (read_fh, write_fh) = *open_pipe.try(undefined);
+// write_string(write_fh, "hello").try(undefined);;
+// close_file(write_fh);;
+// let line = *read_string(read_fh).try(undefined);
+// assert_eq(|_|"", "hello", line);;
+// close_file(read_fh)
+// ```
 open_pipe: [m: MonadIOFail] m (IOHandle, IOHandle);
 open_pipe = lift_iofail $ do {
     pure();;    // make it lazy
@@ -577,6 +696,37 @@ open_pipe = lift_iofail $ do {
 // # Parameters
 // - `filepath_prefix`: The file path prefix for the temporary file being created.
 // - `auto_unlink`: If true, the temporary file will be unlinked from the file system as soon as it is created and opened.
+//
+// # Returns
+// - `filepath`: the file path
+// - `handle`: file handle of the created temporary file
+//
+// # Example
+//
+// If `auto_unlink` is false, the caller must delete the temporary file later.
+//
+// ```fix
+// let (filepath, handle) = *open_temp_file("/tmp/xxx", false).try(undefined);
+// assert_eq(|_|"", true, *file_exists(filepath));;
+// write_string(handle, "hello").try(undefined);;
+// close_file(handle);;
+// let line = *read_file_string(filepath).try(undefined);
+// assert_eq(|_|"", "hello", line);;
+// unlink(filepath).try(undefined)
+// ```
+//
+// If `auto_unlink` is true, the temporary file is deleted as soon as it is created and opened.
+//
+// ```fix
+// let (filepath, handle) = *open_temp_file("/tmp/xxx", true).try(undefined);
+// assert_eq(|_|"", false, *file_exists(filepath));;
+// write_string(handle, "hello").try(undefined);;
+// flush(handle);;
+// set_file_position(handle, 0.c_long, seek_set()).try(undefined);;
+// let line = *read_string(handle).try(undefined);
+// assert_eq(|_|"", "hello", line);;
+// close_file(handle)
+// ```
 open_temp_file: [m: MonadIOFail] String -> Bool -> m (String, IOHandle);
 open_temp_file = |filepath_prefix, auto_unlink| lift_iofail $ do {
     let (filepath, fd) = *_open_temp_file(filepath_prefix);
@@ -600,22 +750,33 @@ _open_temp_file = |filepath_prefix| lift_iofail $ do {
     pure $ (filepath, fd)
 };
 
-// Creates and opens a unique temporary file, performs `body`, then finally 
+// Creates and opens a unique temporary file, performs `body`, then finally
 // performs a cleanup.
 //
 // The `body` is a function that takes a file path and a file handle as arguments and returns an IOFail monad.
-// 
-// The temporary file is opened in read/write mode. 
-// 
+//
+// The temporary file is opened in read/write mode.
+//
 // If `auto_unlink` is true, the temporary file is unlinked from the filesystem as soon as it is created and opened.
 // If `auto_unlink` is false, the temporary file remains on the filesystem until the cleanup will be performed.
 //
 // On cleanup, the file handle will be closed, and the temporary file is unlinked if exists.
-// 
+//
 // # Parameters
 // - `filepath_prefix`: The file path prefix for the temporary file being created.
 // - `auto_unlink`: If true, the temporary file will be unlinked from the file system as soon as it is created and opened.
 // - `body`: A function that takes a file path and a file handle as arguments and returns an IOFail monad.
+//
+// ```fix
+// with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+//   assert_eq(|_|"", false, *file_exists(filepath)).lift;;
+//   write_string(handle, "hello");;
+//   flush(handle).lift;;
+//   set_file_position(handle, 0.c_long, seek_set());;
+//   let line = *read_string(handle);
+//   assert_eq(|_|"", "hello", line).lift
+// ).try(undefined)
+// ```
 with_temp_file: [m: MonadIOFail] String -> Bool -> ((String, IOHandle) -> IOFail a) -> m a;
 with_temp_file = |filepath_prefix, auto_unlink, body| lift_iofail $ do {
     let (filepath, handle) = *open_temp_file(filepath_prefix, auto_unlink);
@@ -644,6 +805,18 @@ type SeekWhence = unbox union {
 // - `handle`: A file handle
 // - `offset`: An offset relative to the reference position specified by `whence`
 // - `whence`: The reference position
+//
+// # Example
+// ```fix
+// with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+//   write_string(handle, "world");;
+//   set_file_position(handle, 3.c_long, seek_set());;
+//   write_string(handle, "hello");;
+//   set_file_position(handle, -8.c_long, seek_end());;
+//   let line = *read_string(handle);
+//   assert_eq(|_|"", "worhello", line).lift
+// ).try(undefined)
+// ```
 set_file_position: [m: MonadIOFail] IOHandle -> CLong -> SeekWhence -> m ();
 set_file_position = |handle, offset, whence| lift_iofail $ do {
     pure();;    // make it lazy
@@ -669,6 +842,17 @@ set_file_position = |handle, offset, whence| lift_iofail $ do {
 //
 // # Parameters
 // - `handle`: A file handle
+//
+// # Example
+// ```fix
+// with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+//   let pos = *get_file_position(handle);
+//   assert_eq(|_|"", 0.c_long, pos).lift;;
+//   write_string(handle, "hello");;
+//   let pos = *get_file_position(handle);
+//   assert_eq(|_|"", 5.c_long, pos).lift
+// ).try(undefined)
+// ```
 get_file_position: [m: MonadIOFail] IOHandle -> m CLong;
 get_file_position = |handle| lift_iofail $ do {
     pure();;    // make it lazy

@@ -52,9 +52,16 @@ sighandler_names = [
     "SIG_DFL"
 ];
 
-// `set_signal_handler(signal_name, sighandle_name)` sets the handler for the signal.
-// `signal_name` should be one of `signal_names`.
-// `sighandle_name` should be one of `sighandler_names`.
+// Sets the handler for the signal.
+//
+// # Parameters
+// - `signal_name`: a signal name. (should be one of `signal_names`)
+// - `sighandle_name`: a sighandle name. (should be one of `sighandler_names`)
+//
+// # Example
+// ```fix no_run
+// set_signal_handler("SIGUSR1", "SIG_IGN").try(undefined)
+// ```
 set_signal_handler: [m: MonadIOFail] String -> String -> m ();
 set_signal_handler = |signal_name, sighandler_name| lift_iofail $ do {
     let res = *signal_name.borrow_c_str_io(|p_signal_name|
@@ -72,6 +79,16 @@ set_signal_handler = |signal_name, sighandler_name| lift_iofail $ do {
 // `signal_name` should be one of `signal_names`.
 //
 // For details, see see Linux manual page for [kill(2)](https://man7.org/linux/man-pages/man2/kill.2.html).
+//
+// # Parameters
+// - `pid`: a process ID
+// - `signal_name`: a signal name. (should be one of `signal_names`)
+//
+// # Example
+// ```fix no_run
+// let pid = 12345;
+// kill_process(pid, "SIG_TERM").try(undefined)
+// ```
 kill_process: [m: MonadIOFail] I64 -> String -> m ();
 kill_process = |pid, signal_name| lift_iofail $ do {
     let res = *signal_name.borrow_c_str_io(|p_signal_name|
