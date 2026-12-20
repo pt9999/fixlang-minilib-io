@@ -1,6 +1,6 @@
 # Minilib.IO.Platform
 
-Defined in minilib-io@0.10.1
+Defined in minilib-io@0.11.0
 
 Get kernel information such as system name, machine archtecture.
 

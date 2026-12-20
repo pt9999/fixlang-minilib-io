@@ -1,6 +1,6 @@
 # Minilib.IO.Errno
 
-Defined in minilib-io@0.10.1
+Defined in minilib-io@0.11.0
 
 Functions for `errno` which is set by system calls and some library functions.
 

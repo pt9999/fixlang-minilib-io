@@ -1,6 +1,6 @@
 # Minilib.IO.FileSystem
 
-Defined in minilib-io@0.10.1
+Defined in minilib-io@0.11.0
 
 File system module. For example, finding files, checks if file or directory exists,
 getting file size and last modified time.
@@ -19,6 +19,12 @@ Type: `[m : Minilib.Monad.IO::MonadIOFail] Std::Path -> m ()`
 
 - `dir_path`: a directory path
 
+##### Example
+
+```fix
+chdir("/aaa/bbb/ccc").try(undefined)
+```
+
 #### creat
 
 Type: `[m : Minilib.Monad.IO::MonadIOFail] Std::String -> Std::U32 -> m Std::FFI::CInt`
@@ -32,6 +38,12 @@ For details, see Linux manual page for [creat(3p)](https://man7.org/linux/man-pa
 - `path`: a file path to be created
 - `mode`: a file mode of the created file
 
+##### Example
+
+```fix
+let fd = *creat("./new_file", 0o0644_U32).try(undefined);
+```
+
 #### directory_exists
 
 Type: `[m : Minilib.Monad.IO::MonadIO] Std::String -> m Std::Bool`
@@ -43,6 +55,13 @@ NOTE: If `file_path` is a broken symbolic link, it returns false.
 ##### Parameters
 
 - `dir_path`: a directory path
+
+##### Example
+
+```fix
+let b = *directory_exists("./lib/io");
+assert_eq(|_|"", true, b)
+```
 
 #### fdopen
 
@@ -57,6 +76,14 @@ For details, see Linux manual page for [fdopen(3p)](https://man7.org/linux/man-p
 - `fd`: a file descriptor
 - `mode` a file open mode, such as "r", "w", "a" etc.
 
+##### Example
+
+```fix
+let handle = *fdopen(1.c_int, "w").try(undefined);
+write_string(handle, "Hello world!\n").try(undefined);;
+flush(handle);;
+```
+
 #### file_exists
 
 Type: `[m : Minilib.Monad.IO::MonadIO] Std::String -> m Std::Bool`
@@ -69,22 +96,35 @@ NOTE: If `file_path` is a broken symbolic link, it returns false.
 
 - `file_path`: a file path
 
+##### Example
+
+```fix
+let b = *file_exists("./README.md");
+assert_eq(|_|"", true, b)
+```
+
 #### find_files
 
 Type: `[m : Minilib.Monad.IO::MonadIOFail] Std::String -> m (Std::Array Std::String)`
 
 `find_files(dir_path)` finds all files under
-specified directory and its subdirectories.
-
-Example:
-```
-find_files("./lib")
-==> ["./lib/io/errno.fix","./lib/io/file_system.fix","./lib/io/path.fix","./lib/io/platform.fix","./lib/io/signal.fix"]
-```
+specified directory and its subdirectories recursively.
 
 ##### Parameters
 
 - `dir_path`: a directory path
+
+##### Returns
+
+Filepaths which are found by recursive-search in the specified directory and its subdirectories.
+
+##### Example
+
+```fix
+let files = *find_files("./lib").try(undefined);
+assert_eq(|_|"", ["./lib/io/errno.fix","./lib/io/file_system.fix",
+   "./lib/io/path.fix","./lib/io/platform.fix","./lib/io/signal.fix"], files)
+```
 
 #### get_file_position
 
@@ -96,31 +136,61 @@ Gets the file position of a file handle relative to the start of the file.
 
 - `handle`: A file handle
 
+##### Example
+
+```fix
+with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+  let pos = *get_file_position(handle);
+  assert_eq(|_|"", 0.c_long, pos).lift;;
+  write_string(handle, "hello");;
+  let pos = *get_file_position(handle);
+  assert_eq(|_|"", 5.c_long, pos).lift
+).try(undefined)
+```
+
 #### getcwd
 
 Type: `[m : Minilib.Monad.IO::MonadIOFail] m Std::String`
 
 `getcwd` returns an absolute pathname of the current working directory.
 
+##### Example
+
+```fix
+let path = *getcwd.try(undefined);
+// ==> `path` is the current working directory
+```
+
 #### list_dir
 
 Type: `[m : Minilib.Monad.IO::MonadIOFail] Std::String -> m (Std::Array Std::String)`
 
 Lists a directory.
-Returns filenames in the specified directory.
-The filenames will be sorted in lexicographical order.
 
 ##### Parameters
 
 - `dir_path`: a directory path
 
+##### Returns
+
+Filenames (sorted in lexicographical order) in the specified directory.
+
+##### Example
+
+```fix
+let files = *list_dir("./lib/io").try(undefined);
+assert_eq(|_|"", ["errno.fix", "file_system.fix", "path.fix", "platform.fix",
+                  "signal.fix"], files)
+```
+
 #### make_dirs
 
 Type: `[m : Minilib.Monad.IO::MonadIOFail] Std::String -> Std::Option Std::U32 -> m ()`
 
-`make_dirs(dir_path, mode)` creates specified directory
-as well as its parent directories recursively.
+Creates specified directory as well as its parent directories recursively.
+
 If the directory already exists, it does nothing.
+
 If `mode` is `none()`, octal 0777 is used as a mode.
 This mode is modified by the process's umask in the usual way.
 
@@ -129,11 +199,21 @@ This mode is modified by the process's umask in the usual way.
 - `dir_path`: the directory path to be created
 - `mode`: `some()` of a file mode of the created directories, or `none()`
 
+##### Example
+
+```fix
+make_dirs("./aaa/bbb/ccc", none()).try(undefined);;
+make_dirs("./aaa/bbb/ccc", some(0o0700_U32)).try(undefined) // Prohibit access by others
+```
+
 #### mkdir
 
 Type: `[m : Minilib.Monad.IO::MonadIOFail] Std::String -> Std::Option Std::U32 -> m ()`
 
-`mkdir(dir_path, mode)` creates a directory.
+Creates a directory.
+
+This function raises an error if the parent directory does not exist.
+
 If `mode` is `none()`, octal 0777 is used as a mode.
 This mode is modified by the process's umask in the usual way.
 
@@ -141,6 +221,13 @@ This mode is modified by the process's umask in the usual way.
 
 - `dir_path`: the directory path to be created
 - `mode`: `some()` of a file mode of the created directory, or `none()`
+
+##### Example
+
+```fix
+mkdir("./aaa/bbb/ccc", none()).try(undefined);;
+mkdir("./aaa/bbb/ccc", some(0o0700_U32)).try(undefined) // Prohibit access by others
+```
 
 #### open_pipe
 
@@ -150,6 +237,17 @@ Creates a pipe stream. It returns `(read_fh, write_fh)` where `read_fd` is the s
 read-end of the pipe, and `write_fd` is the stream of write-end of the pipe.
 
 For details, see Linux manual page for [pipe(2)](https://man7.org/linux/man-pages/man2/pipe.2.html).
+
+##### Example
+
+```fix
+let (read_fh, write_fh) = *open_pipe.try(undefined);
+write_string(write_fh, "hello").try(undefined);;
+close_file(write_fh);;
+let line = *read_string(read_fh).try(undefined);
+assert_eq(|_|"", "hello", line);;
+close_file(read_fh)
+```
 
 #### open_temp_file
 
@@ -171,6 +269,38 @@ The caller is responsible for performing any cleanup such as closing the file ha
 - `filepath_prefix`: The file path prefix for the temporary file being created.
 - `auto_unlink`: If true, the temporary file will be unlinked from the file system as soon as it is created and opened.
 
+##### Returns
+
+- `filepath`: the file path
+- `handle`: file handle of the created temporary file
+
+##### Example
+
+If `auto_unlink` is false, the caller must delete the temporary file later.
+
+```fix
+let (filepath, handle) = *open_temp_file("/tmp/xxx", false).try(undefined);
+assert_eq(|_|"", true, *file_exists(filepath));;
+write_string(handle, "hello").try(undefined);;
+close_file(handle);;
+let line = *read_file_string(filepath).try(undefined);
+assert_eq(|_|"", "hello", line);;
+unlink(filepath).try(undefined)
+```
+
+If `auto_unlink` is true, the temporary file is deleted as soon as it is created and opened.
+
+```fix
+let (filepath, handle) = *open_temp_file("/tmp/xxx", true).try(undefined);
+assert_eq(|_|"", false, *file_exists(filepath));;
+write_string(handle, "hello").try(undefined);;
+flush(handle);;
+set_file_position(handle, 0.c_long, seek_set()).try(undefined);;
+let line = *read_string(handle).try(undefined);
+assert_eq(|_|"", "hello", line);;
+close_file(handle)
+```
+
 #### pipe
 
 Type: `[m : Minilib.Monad.IO::MonadIOFail] m (Std::FFI::CInt, Std::FFI::CInt)`
@@ -179,6 +309,12 @@ Creates a pipe. It returns `(read_fd, write_fd)` where `read_fd` is the file des
 read-end of the pipe, and `write_fd` is the file descriptor of write-end of the pipe.
 
 For details, see Linux manual page for [pipe(2)](https://man7.org/linux/man-pages/man2/pipe.2.html).
+
+##### Example
+
+```fix
+let (read_fd, write_fd) = *pipe.try(undefined);
+```
 
 #### realpath
 
@@ -192,6 +328,13 @@ For detials, see Linux manual page for [realpath(3)](https://man7.org/linux/man-
 
 - `path`: a file or directory path, which may be a relative path
 
+##### Example
+
+```fix
+let path = *realpath("./lib/io").try(undefined);
+// ==> `path` is the absolute path for "./lib/io"
+```
+
 #### rmdir
 
 Type: `[m : Minilib.Monad.IO::MonadIOFail] Std::String -> m ()`
@@ -201,6 +344,12 @@ Type: `[m : Minilib.Monad.IO::MonadIOFail] Std::String -> m ()`
 ##### Parameters
 
 - `dir_path`: the directory path to be deleted
+
+##### Example
+
+```fix
+rmdir("./aaa/bbb/ccc").try(undefined)
+```
 
 #### set_file_position
 
@@ -213,6 +362,19 @@ Sets the file position of a file handle.
 - `handle`: A file handle
 - `offset`: An offset relative to the reference position specified by `whence`
 - `whence`: The reference position
+
+##### Example
+
+```fix
+with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+  write_string(handle, "world");;
+  set_file_position(handle, 3.c_long, seek_set());;
+  write_string(handle, "hello");;
+  set_file_position(handle, -8.c_long, seek_end());;
+  let line = *read_string(handle);
+  assert_eq(|_|"", "worhello", line).lift
+).try(undefined)
+```
 
 #### symlink
 
@@ -227,6 +389,12 @@ For details, see Linux manual page for [symlink(2)](https://man7.org/linux/man-p
 - `target`: a file path the symolic link refers to
 - `link_path`: a path of the symbolic link
 
+##### Example
+
+```fix
+symlink("/usr/bin/ls", "./myls").try(undefined);;
+```
+
 #### unlink
 
 Type: `[m : Minilib.Monad.IO::MonadIOFail] Std::String -> m ()`
@@ -238,6 +406,12 @@ For details, see Linux manual page for [unlink(2)](https://man7.org/linux/man-pa
 ##### Parameters
 
 - `path`: a file path to be deleted
+
+##### Example
+
+```fix
+unlink("an-old-file").try(undefined);;
+```
 
 #### unlink_if_exists
 
@@ -252,6 +426,12 @@ For details, see Linux manual page for [unlink(2)](https://man7.org/linux/man-pa
 ##### Parameters
 
 - `path`: a path to be deleted
+
+##### Example
+
+```fix
+unlink_if_exists("an-old-file").try(undefined);;
+```
 
 #### with_temp_file
 
@@ -274,6 +454,17 @@ On cleanup, the file handle will be closed, and the temporary file is unlinked i
 - `filepath_prefix`: The file path prefix for the temporary file being created.
 - `auto_unlink`: If true, the temporary file will be unlinked from the file system as soon as it is created and opened.
 - `body`: A function that takes a file path and a file handle as arguments and returns an IOFail monad.
+
+```fix
+with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+  assert_eq(|_|"", false, *file_exists(filepath)).lift;;
+  write_string(handle, "hello");;
+  flush(handle).lift;;
+  set_file_position(handle, 0.c_long, seek_set());;
+  let line = *read_string(handle);
+  assert_eq(|_|"", "hello", line).lift
+).try(undefined)
+```
 
 ### namespace Minilib.IO.FileSystem::FileStat
 
@@ -398,6 +589,14 @@ and [stat(3type)](https://man7.org/linux/man-pages/man3/stat.3type.html).
 ##### Parameters
 
 - `file_path`: a file path
+
+##### Example
+
+```fix
+let st = *stat("./README.md").try(undefined);
+println("filesize=" + st.st_size.to_string);;
+assert_eq(|_|"", true, st.is_file)
+```
 
 ## Types and aliases
 
