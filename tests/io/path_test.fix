@@ -1,7 +1,7 @@
 module PathTest;
 
 import Minilib.IO.Path::{basename, dirname, join_paths, relativize};
-import Minilib.Testing.UnitTest::{assert_equal, make_table_test, run_test_driver, TestCase, TestCase::empty};
+import Minilib.Testing.UnitTest::{assert_equal, make_table_test, run_test_driver, TestCase};
 import Std::{IO, Result::{err, ok}};
 
 test_join_paths: TestCase;
@@ -109,6 +109,7 @@ test_relativize = (
     )
 );
 
+TEST[main];
 main: IO ();
 main = (
     [
@@ -116,7 +117,6 @@ main = (
         test_basename,
         test_dirname,
         test_relativize,
-        TestCase::empty
     ]
     .run_test_driver
 );

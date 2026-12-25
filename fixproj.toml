@@ -21,7 +21,6 @@ preliminary_commands = [["make", "-s", "lib.o", "CFLAGS=-Wall"]]
 threaded = true
 opt_level = "basic"
 files = [
-    "tests/test.fix",
     "tests/io/errno_test.fix",
     "tests/io/file_system_test.fix",
     "tests/io/path_test.fix",

@@ -14,10 +14,7 @@ import Minilib.IO.FileSystem::{
     SeekWhence::{seek_cur, seek_end, seek_set}
 };
 import Minilib.Monad.Error::finally;
-import Minilib.Testing.UnitTest::{
-    assert_equal, assert_false, assert_true, make_table_test, make_test, run_test_driver, TestCase, 
-    TestCase::empty
-};
+import Minilib.Testing.UnitTest::{assert_equal, assert_false, assert_true, make_table_test, make_test, run_test_driver, TestCase};
 import Minilib.Text.StringEx::Format::format;
 import Minilib.Trait.Traversable::foreach_m;
 import Std::{
@@ -457,6 +454,7 @@ test_seek_tell_file = (
     pure()
 );
 
+TEST[main];
 main: IO ();
 main = (
     [
@@ -478,7 +476,6 @@ main = (
         test_open_temp_file,
         test_with_temp_file,
         test_seek_tell_file,
-        TestCase::empty
     ]
     .run_test_driver
 );
