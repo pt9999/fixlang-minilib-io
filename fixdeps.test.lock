@@ -20,21 +20,21 @@ rev = "fd75a6634ec0c919f2d1703112d25da9a3c2346e"
 
 [[dependencies]]
 name = "minilib-binary"
-version = "0.9.0"
-path = ".fixlang/deps/minilib-binary_0.9.0"
+version = "0.9.1"
+path = ".fixlang/deps/minilib-binary_0.9.1"
 
 [dependencies.git]
 repo = "https://github.com/pt9999/fixlang-minilib-binary.git"
-rev = "325a34e548eac90256c2f0cc7eb6d668a3ffc97a"
+rev = "6a9d269037655fb1cf705cf4a7b2fcd9c5f7b62b"
 
 [[dependencies]]
 name = "minilib-common"
-version = "0.16.0"
-path = ".fixlang/deps/minilib-common_0.16.0"
+version = "0.16.2"
+path = ".fixlang/deps/minilib-common_0.16.2"
 
 [dependencies.git]
 repo = "https://github.com/pt9999/fixlang-minilib-common.git"
-rev = "32fdac590842eac49a518706cae88c50069c5b8d"
+rev = "1f4d0b8b1492dd1f961d7679e2d8f535b0d1fdda"
 
 [[dependencies]]
 name = "time"
