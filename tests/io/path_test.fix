@@ -1,8 +1,23 @@
 module PathTest;
 
-import Minilib.IO.Path::{basename, dirname, join_paths, relativize};
+import Minilib.IO.Path::{basename, dirname, is_path_sep, join_paths, relativize};
 import Minilib.Testing.UnitTest::{assert_equal, make_table_test, run_test_driver, TestCase};
 import Std::{IO, Result::{err, ok}};
+
+test_is_path_sep: TestCase;
+test_is_path_sep = (
+    make_table_test("test_is_path_sep",
+        [
+            ('/', true),
+            ('\\', false),
+            (':', false),
+            ('a', false),
+        ],
+        |(sep, expected)|
+        let actual = sep.is_path_sep;
+        assert_equal("eq", expected, actual)
+    )
+);
 
 test_join_paths: TestCase;
 test_join_paths = (
@@ -113,6 +128,7 @@ TEST[main];
 main: IO ();
 main = (
     [
+        test_is_path_sep,
         test_join_paths,
         test_basename,
         test_dirname,

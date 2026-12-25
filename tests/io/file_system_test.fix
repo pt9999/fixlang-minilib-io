@@ -18,7 +18,7 @@ import Minilib.Testing.UnitTest::{assert_equal, assert_false, assert_true, make_
 import Minilib.Text.StringEx::Format::format;
 import Minilib.Trait.Traversable::foreach_m;
 import Std::{
-    loop_m, Bool, IO, String, 
+    loop_m, IO, String, 
     Array::{borrow_elements_io, empty, fill, find_by, from_map, mutate_elements_io, push_back, to_iter}, 
     IO::{
         close_file, eprintln, flush, println, read_file_string, read_line, write_file_string, write_string, 
@@ -30,113 +30,40 @@ import Std::{
     ToCLong::c_long, ToCSizeT::c_size_t, ToString::to_string, ToU8::u8
 };
 
-test_fdopen: TestCase;
-test_fdopen = (
-    let testname = "test_fdopen";
-    make_test(testname) $ |_|
-    let path = "/tmp/_test_fdopen.tmp";
-    let fd = *creat(path, /* 0o0644 = */ 420_U32);
-    let fh = *fdopen(fd, "w");
-    write_string(fh, "test");;
-    fflush(fh);;
-    close_file(fh).lift;;
-    let str = *read_file_string(path);
-    unlink(path);;
-    assert_equal("eq", "test", str);;
-    pure()
+test_file_exists: TestCase;
+test_file_exists = (
+    make_table_test("test_file_exists",
+        [
+            ("fixproj.toml", true),
+            ("tests/io/file_system_test.fix", true),
+            ("tests/io/", false),
+            ("no/such/file", false),
+        ],
+        |(path, expected)|
+        let actual = *file_exists(path);
+        assert_equal("eq", expected, actual)
+    )
 );
 
-test_open_pipe: TestCase;
-test_open_pipe = (
-    let testname = "test_open_pipe";
-    make_test(testname) $ |_|
-
-    let max_count = 10;
-    let (read_fh, write_fh) = *open_pipe;
-    let reader: IOFail String = loop_m(
-        Array::empty(max_count), |array|
-        let line = *read_line(read_fh);
-        if line == "" {
-            close_file(read_fh).lift;;
-            break_m $ array.to_iter.join(",")
-        };
-        //println(line.strip_last_newlines).lift;;
-        let array = array.push_back(line.strip_last_newlines);
-        continue_m $ array
-    );
-    let reader: IO String = reader.try(|err|
-        eprintln("reader: "+ err);;
-        pure ("")
-    );
-
-    let writer: IOFail () = loop_m(
-        0, |i|
-        if i > max_count {
-            close_file(write_fh).lift;;
-            break_m $ ()
-        };
-        write_string(write_fh, i.to_string + "\n");;
-        fflush(write_fh);;
-        usleep(1000_U32);; // 1000 usec = 1 msec
-        continue_m $ i + 1
-    );
-    let writer: IO () = writer.try(|err|
-        eprintln("writer: "+ err)
-    );
-
-    let read_task = *AsyncIOTask::make(reader).lift;
-    let write_task = *AsyncIOTask::make(writer).lift;
-    write_task.get.lift;;
-    let str = *read_task.get.lift;
-    //println("str="+str).lift;;
-    assert_equal("eq", "0,1,2,3,4,5,6,7,8,9,10", str);;
-    pure()
+test_directory_exists: TestCase;
+test_directory_exists = (
+    make_table_test("test_directory_exists",
+        [
+            (".", true),
+            ("tests/io/", true),
+            ("fixproj.toml", false),
+            ("tests/io/file_system_test.fix", false),
+            ("no/such/file", false),
+        ],
+        |(path, expected)|
+        let actual = *directory_exists(path);
+        assert_equal("eq", expected, actual)
+    )
 );
 
-test_list_dir: TestCase;
-test_list_dir = (
-    let testname = "test_list_dir";
-    make_test(testname) $ |_|
-    let names = *list_dir("tests/io");
-    let contains = |name, names| (
-        names.find_by(|n| n == name).is_some
-    );
-    //println(names.to_string).lift;;
-    assert_true("contains file_system_test.fix", names.contains("file_system_test.fix"));;
-    assert_true("not contains `.`", !names.contains("."));;
-    assert_true("not contains `..`", !names.contains(".."));;
-    pure()
-);
-
-test_file_directory_exists: TestCase;
-test_file_directory_exists = (
-    let testname = "test_file_directory_exists";
-    make_test(testname) $ |_|
-
-    let dir_path = "tests/io";
-    let file_path = "tests/io/file_system_test.fix";
-    let dir_path_not_exist = dir_path + "_not_exist";
-    let file_path_not_exist = file_path + "_not_exist";
-
-    let test: String -> Bool -> Bool -> IOFail () = (
-        |path, expect_dir_ex, expect_file_ex|
-        let dir_ex = *directory_exists(path).lift;
-        let file_ex = *file_exists(path).lift;
-        assert_equal("dir_ex:" + path, expect_dir_ex, dir_ex);;
-        assert_equal("file_ex:" + path, expect_file_ex, file_ex);;
-        pure ()
-    );
-
-    test(file_path, false, true);;
-    test(file_path_not_exist, false, false);;
-    test(dir_path, true, false);;
-    test(dir_path_not_exist, false, false);;
-    pure()
-);
-
-test_file_stat: TestCase;
-test_file_stat = (
-    let testname = "test_file_stat";
+test_stat: TestCase;
+test_stat = (
+    let testname = "test_stat";
     make_test(testname) $ |_|
 
     let file_path = "tests/io/file_system_test.fix";
@@ -164,9 +91,34 @@ test_file_stat = (
     pure()
 );
 
+
+test_lstat: TestCase;
+test_lstat = (
+    let testname = "test_lstat";
+    make_test(testname) $ |_|
+    let tmp_file = "tmp.test_lstat.tmp";
+    let tmp_symlink = "tmp.test_lstat.link.tmp";
+    unlink_if_exists(tmp_file);;
+    unlink_if_exists(tmp_symlink);;
+    do {
+        write_file_string(tmp_file, "content");;
+        symlink(tmp_file, tmp_symlink);;
+        let st = *lstat(tmp_symlink);
+        assert_true("is_symbolic_link", st.is_symbolic_link);;
+        unlink_if_exists(tmp_file);;
+        let st = *lstat(tmp_symlink);
+        assert_true("is_symbolic_link 2", st.is_symbolic_link);;
+        pure()
+    }
+    .finally(do {
+        unlink_if_exists(tmp_file);;
+        unlink_if_exists(tmp_symlink)
+    })
+);
+
 test_find_files: TestCase;
 test_find_files = (
-    let testname = "test_file_stat";
+    let testname = "test_find_files";
     make_test(testname) $ |_|
 
     let dir_path = "tests";
@@ -179,6 +131,21 @@ test_find_files = (
         pure()  // println(file_path).lift
     );;
     // TODO: check file_paths are correct
+    pure()
+);
+
+test_list_dir: TestCase;
+test_list_dir = (
+    let testname = "test_list_dir";
+    make_test(testname) $ |_|
+    let names = *list_dir("tests/io");
+    let contains = |name, names| (
+        names.find_by(|n| n == name).is_some
+    );
+    //println(names.to_string).lift;;
+    assert_true("contains file_system_test.fix", names.contains("file_system_test.fix"));;
+    assert_true("not contains `.`", !names.contains("."));;
+    assert_true("not contains `..`", !names.contains(".."));;
     pure()
 );
 
@@ -315,28 +282,21 @@ test_unlink_if_exists = (
     pure()
 );
 
-test_lstat: TestCase;
-test_lstat = (
-    let testname = "test_lstat";
+
+test_fdopen: TestCase;
+test_fdopen = (
+    let testname = "test_fdopen";
     make_test(testname) $ |_|
-    let tmp_file = "tmp.test_lstat.tmp";
-    let tmp_symlink = "tmp.test_lstat.link.tmp";
-    unlink_if_exists(tmp_file);;
-    unlink_if_exists(tmp_symlink);;
-    do {
-        write_file_string(tmp_file, "content");;
-        symlink(tmp_file, tmp_symlink);;
-        let st = *lstat(tmp_symlink);
-        assert_true("is_symbolic_link", st.is_symbolic_link);;
-        unlink_if_exists(tmp_file);;
-        let st = *lstat(tmp_symlink);
-        assert_true("is_symbolic_link 2", st.is_symbolic_link);;
-        pure()
-    }
-    .finally(do {
-        unlink_if_exists(tmp_file);;
-        unlink_if_exists(tmp_symlink)
-    })
+    let path = "/tmp/_test_fdopen.tmp";
+    let fd = *creat(path, /* 0o0644 = */ 420_U32);
+    let fh = *fdopen(fd, "w");
+    write_string(fh, "test");;
+    fflush(fh);;
+    close_file(fh).lift;;
+    let str = *read_file_string(path);
+    unlink(path);;
+    assert_equal("eq", "test", str);;
+    pure()
 );
 
 test_pipe: TestCase;
@@ -358,6 +318,54 @@ test_pipe = (
     assert_equal("write", n.c_size_t, wsize);;
     assert_equal("read", n.c_size_t, rsize);;
     assert_equal("input", output, input);;
+    pure()
+);
+
+
+test_open_pipe: TestCase;
+test_open_pipe = (
+    let testname = "test_open_pipe";
+    make_test(testname) $ |_|
+
+    let max_count = 10;
+    let (read_fh, write_fh) = *open_pipe;
+    let reader: IOFail String = loop_m(
+        Array::empty(max_count), |array|
+        let line = *read_line(read_fh);
+        if line == "" {
+            close_file(read_fh).lift;;
+            break_m $ array.to_iter.join(",")
+        };
+        //println(line.strip_last_newlines).lift;;
+        let array = array.push_back(line.strip_last_newlines);
+        continue_m $ array
+    );
+    let reader: IO String = reader.try(|err|
+        eprintln("reader: "+ err);;
+        pure ("")
+    );
+
+    let writer: IOFail () = loop_m(
+        0, |i|
+        if i > max_count {
+            close_file(write_fh).lift;;
+            break_m $ ()
+        };
+        write_string(write_fh, i.to_string + "\n");;
+        fflush(write_fh);;
+        usleep(1000_U32);; // 1000 usec = 1 msec
+        continue_m $ i + 1
+    );
+    let writer: IO () = writer.try(|err|
+        eprintln("writer: "+ err)
+    );
+
+    let read_task = *AsyncIOTask::make(reader).lift;
+    let write_task = *AsyncIOTask::make(writer).lift;
+    write_task.get.lift;;
+    let str = *read_task.get.lift;
+    //println("str="+str).lift;;
+    assert_equal("eq", "0,1,2,3,4,5,6,7,8,9,10", str);;
     pure()
 );
 
@@ -427,10 +435,10 @@ test_with_temp_file = (
     )
 );
 
-test_seek_tell_file: TestCase;
-test_seek_tell_file = (
-    make_test("test_seek_tell_file") $ |_|
-    with_temp_file("test_seek_tell_file", true) $ |(filepath, handle)|
+test_get_set_file_position: TestCase;
+test_get_set_file_position = (
+    make_test("test_get_set_file_position") $ |_|
+    with_temp_file("test_get_set_file_position", true) $ |(filepath, handle)|
     let offset = *get_file_position(handle);
     assert_equal("start", 0.c_long, offset);;
     write_string(handle, "abcdef\n");;
@@ -458,24 +466,25 @@ TEST[main];
 main: IO ();
 main = (
     [
-        test_fdopen,
-        test_open_pipe,
-        test_list_dir,
-        test_file_directory_exists,
-        test_file_stat,
+        test_file_exists,
+        test_directory_exists,
+        test_stat,
+        test_lstat,
         test_find_files,
+        test_list_dir,
         test_make_dirs_rmdir,
         test_realpath,
         test_creat_unlink,
         test_symlink,
         test_unlink_if_exists,
-        test_lstat,
         test_mkdir_rmdir,
         test_getcwd_chdir,
+        test_fdopen,
         test_pipe,
+        test_open_pipe,
         test_open_temp_file,
         test_with_temp_file,
-        test_seek_tell_file,
+        test_get_set_file_position,
     ]
     .run_test_driver
 );
