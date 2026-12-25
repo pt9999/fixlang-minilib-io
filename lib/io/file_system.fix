@@ -231,9 +231,11 @@ namespace FileStat {
 //
 // # Example
 // ```fix
-// let files = *find_files("./lib").try(undefined);
+// # do {
+// let files = *find_files("./lib");
 // assert_eq(|_|"", ["./lib/io/errno.fix","./lib/io/file_system.fix",
-//    "./lib/io/path.fix","./lib/io/platform.fix","./lib/io/signal.fix"], files)
+//    "./lib/io/path.fix","./lib/io/platform.fix","./lib/io/signal.fix"], files).lift
+// # }.try(undefined)
 // ```
 find_files: [m: MonadIOFail] String -> m (Array String);
 find_files = |dir_path| lift_iofail $ do {
@@ -266,9 +268,11 @@ find_files = |dir_path| lift_iofail $ do {
 //
 // # Example
 // ```fix
-// let files = *list_dir("./lib/io").try(undefined);
+// # do {
+// let files = *list_dir("./lib/io");
 // assert_eq(|_|"", ["errno.fix", "file_system.fix", "path.fix", "platform.fix",
-//                   "signal.fix"], files)
+//                   "signal.fix"], files).lift
+// # }.try(undefined)
 // ```
 list_dir: [m: MonadIOFail] String -> m (Array String);
 list_dir = |dir_path| lift_iofail $ do {
@@ -359,8 +363,10 @@ _readdir = |dir_handle| lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// make_dirs("./aaa/bbb/ccc", none()).try(undefined);;
-// make_dirs("./aaa/bbb/ccc", some(0o0700_U32)).try(undefined) // Prohibit access by others
+// # do {
+// make_dirs("./aaa/bbb/ccc", none());;         // Default permission
+// make_dirs("./aaa/bbb/ccc", some(0o0700_U32)) // Prohibit access by others
+// # }.try(undefined)
 // ```
 make_dirs: [m: MonadIOFail] String -> Option U32 -> m ();
 make_dirs = |dir_path, mode| lift_iofail $ do {
@@ -390,8 +396,10 @@ make_dirs = |dir_path, mode| lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// mkdir("./aaa/bbb/ccc", none()).try(undefined);;
-// mkdir("./aaa/bbb/ccc", some(0o0700_U32)).try(undefined) // Prohibit access by others
+// # do {
+// mkdir("./aaa/bbb/ccc", none());;         // Default permission
+// mkdir("./aaa/bbb/ccc", some(0o0700_U32)) // Prohibit access by others
+// # }.try(undefined)
 // ```
 mkdir: [m: MonadIOFail] String -> Option U32 -> m ();
 mkdir = |path, mode| lift_iofail $ do {
@@ -414,7 +422,9 @@ mkdir = |path, mode| lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// rmdir("./aaa/bbb/ccc").try(undefined)
+// # do {
+// rmdir("./aaa/bbb/ccc")
+// # }.try(undefined)
 // ```
 rmdir: [m: MonadIOFail] String -> m ();
 rmdir = |path| lift_iofail $ do {
@@ -433,9 +443,10 @@ rmdir = |path| lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// let path = *getcwd.try(undefined);
-// // ==> `path` is the current working directory
-// # pure()
+// # do {
+// let path = *getcwd;
+// println("current directory is " + path).lift
+// # }.try(undefined)
 // ```
 getcwd: [m: MonadIOFail] m String;
 getcwd = lift_iofail $ do {
@@ -459,7 +470,9 @@ getcwd = lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// chdir("/aaa/bbb/ccc").try(undefined)
+// # do {
+// chdir("/aaa/bbb/ccc")
+// # }.try(undefined)
 // ```
 chdir: [m: MonadIOFail] Path -> m ();
 chdir = |path| lift_iofail $ do {
@@ -487,9 +500,10 @@ chdir = |path| lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// let path = *realpath("./lib/io").try(undefined);
-// // ==> `path` is the absolute path for "./lib/io"
-// # pure()
+// # do {
+// let path = *realpath("./lib/io");
+// println("absolute path to `./lib/io` is " + path).lift
+// # }.try(undefined)
 // ```
 realpath: [m: MonadIOFail] String -> m String;
 realpath = |path| lift_iofail $ do {
@@ -515,8 +529,10 @@ realpath = |path| lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// let fd = *creat("./new_file", 0o0644_U32).try(undefined);
+// # do {
+// let fd = *creat("./new_file", 0o0644_U32);
 // # pure()
+// # }.try(undefined)
 // ```
 creat: [m: MonadIOFail] String -> U32 -> m CInt;
 creat = |path, mode| lift_iofail $ do {
@@ -541,8 +557,9 @@ creat = |path, mode| lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// symlink("/usr/bin/ls", "./myls").try(undefined);;
-// # pure()
+// # do {
+// symlink("/usr/bin/ls", "./myls")
+// # }.try(undefined)
 // ```
 symlink: [m: MonadIOFail] String -> String -> m ();
 symlink = |target, link_path| lift_iofail $ do {
@@ -568,8 +585,9 @@ symlink = |target, link_path| lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// unlink("an-old-file").try(undefined);;
-// # pure()
+// # do {
+// unlink("an-old-file")
+// # }.try(undefined)
 // ```
 unlink: [m: MonadIOFail] String -> m ();
 unlink = |path| lift_iofail $ do {
@@ -595,8 +613,9 @@ unlink = |path| lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// unlink_if_exists("an-old-file").try(undefined);;
-// # pure()
+// # do {
+// unlink_if_exists("an-old-file")
+// # }.try(undefined)
 // ```
 unlink_if_exists: [m: MonadIOFail] String -> m ();
 unlink_if_exists = |path| lift_iofail $ do {
@@ -614,10 +633,11 @@ unlink_if_exists = |path| lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// let handle = *fdopen(1.c_int, "w").try(undefined);
-// write_string(handle, "Hello world!\n").try(undefined);;
-// flush(handle);;
-// # pure()
+// # do {
+// let handle = *fdopen(1.c_int, "w");
+// write_string(handle, "Hello world!\n");;
+// # flush(handle).lift.forget
+// # }.try(undefined)
 // ```
 fdopen: [m: MonadIOFail] CInt -> String -> m IOHandle;
 fdopen = |fd, mode| lift_iofail $ do {
@@ -640,8 +660,10 @@ fdopen = |fd, mode| lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// let (read_fd, write_fd) = *pipe.try(undefined);
+// # do {
+// let (read_fd, write_fd) = *pipe;
 // # pure()
+// # }.try(undefined)
 // ```
 pipe: [m: MonadIOFail] m (CInt, CInt);
 pipe = lift_iofail $ do {
@@ -666,12 +688,14 @@ pipe = lift_iofail $ do {
 //
 // # Example
 // ```fix no_run
-// let (read_fh, write_fh) = *open_pipe.try(undefined);
-// write_string(write_fh, "hello").try(undefined);;
-// close_file(write_fh);;
-// let line = *read_string(read_fh).try(undefined);
-// assert_eq(|_|"", "hello", line);;
-// close_file(read_fh)
+// # do {
+// let (read_fh, write_fh) = *open_pipe;
+// write_string(write_fh, "hello");;
+// close_file(write_fh).lift;;
+// let line = *read_string(read_fh);
+// assert_eq(|_|"", "hello", line).lift;;
+// close_file(read_fh).lift
+// # }.try(undefined)
 // ```
 open_pipe: [m: MonadIOFail] m (IOHandle, IOHandle);
 open_pipe = lift_iofail $ do {
@@ -706,26 +730,51 @@ open_pipe = lift_iofail $ do {
 // If `auto_unlink` is false, the caller must delete the temporary file later.
 //
 // ```fix
-// let (filepath, handle) = *open_temp_file("/tmp/xxx", false).try(undefined);
-// assert_eq(|_|"", true, *file_exists(filepath));;
-// write_string(handle, "hello").try(undefined);;
-// close_file(handle);;
-// let line = *read_file_string(filepath).try(undefined);
-// assert_eq(|_|"", "hello", line);;
-// unlink(filepath).try(undefined)
+// # do {
+// // Open a temporary file with auto_unlink = false
+// let (filepath, handle) = *open_temp_file("/tmp/mytemp", false);
+//
+// // Since auto_unlink was false, the temporary file exists on the file system
+// assert_eq(|_|"", true, *file_exists(filepath)).lift;;
+//
+// // Write some message and close it
+// write_string(handle, "hello");;
+// close_file(handle).lift;;
+//
+// // Read the contents and check it is expected message
+// let line = *read_file_string(filepath);
+// assert_eq(|_|"", "hello", line).lift;;
+//
+// // We have to delete the temporary file since auto_unlink was false
+// unlink(filepath)
+// # }.try(undefined)
 // ```
 //
 // If `auto_unlink` is true, the temporary file is deleted as soon as it is created and opened.
 //
 // ```fix
-// let (filepath, handle) = *open_temp_file("/tmp/xxx", true).try(undefined);
-// assert_eq(|_|"", false, *file_exists(filepath));;
-// write_string(handle, "hello").try(undefined);;
-// flush(handle);;
-// set_file_position(handle, 0.c_long, seek_set()).try(undefined);;
-// let line = *read_string(handle).try(undefined);
-// assert_eq(|_|"", "hello", line);;
-// close_file(handle)
+// # do {
+// // Open a temporary file with auto_unlink = true
+// let (filepath, handle) = *open_temp_file("/tmp/mytemp", true);
+//
+// // Since auto_unlink was true, the temporary file has been deleted as soon as the handle is opened
+// assert_eq(|_|"", false, *file_exists(filepath)).lift;;
+//
+// // Write some message. Don't close the handle for now, since if we do so
+// // we lost access to its contents anymore
+// write_string(handle, "hello");;
+// flush(handle).lift;;
+//
+// // Rewind the handle to the head of the file
+// set_file_position(handle, 0.c_long, seek_set());;
+//
+// // Read the contents and check it is expected message
+// let line = *read_string(handle);
+// assert_eq(|_|"", "hello", line).lift;;
+//
+// // Now close the handle. The contents of the temporary file is lost forever.
+// close_file(handle).lift
+// # }.try(undefined)
 // ```
 open_temp_file: [m: MonadIOFail] String -> Bool -> m (String, IOHandle);
 open_temp_file = |filepath_prefix, auto_unlink| lift_iofail $ do {
@@ -768,14 +817,16 @@ _open_temp_file = |filepath_prefix| lift_iofail $ do {
 // - `body`: A function that takes a file path and a file handle as arguments and returns an IOFail monad.
 //
 // ```fix
-// with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+// # do {
+// with_temp_file("/tmp/mytemp", true, |(filepath, handle)|
 //   assert_eq(|_|"", false, *file_exists(filepath)).lift;;
 //   write_string(handle, "hello");;
 //   flush(handle).lift;;
 //   set_file_position(handle, 0.c_long, seek_set());;
 //   let line = *read_string(handle);
 //   assert_eq(|_|"", "hello", line).lift
-// ).try(undefined)
+// )
+// # }.try(undefined)
 // ```
 with_temp_file: [m: MonadIOFail] String -> Bool -> ((String, IOHandle) -> IOFail a) -> m a;
 with_temp_file = |filepath_prefix, auto_unlink, body| lift_iofail $ do {
@@ -808,14 +859,16 @@ type SeekWhence = unbox union {
 //
 // # Example
 // ```fix
-// with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+// # do {
+// with_temp_file("/tmp/mytemp", true, |(filepath, handle)|
 //   write_string(handle, "world");;
 //   set_file_position(handle, 3.c_long, seek_set());;
 //   write_string(handle, "hello");;
 //   set_file_position(handle, -8.c_long, seek_end());;
 //   let line = *read_string(handle);
 //   assert_eq(|_|"", "worhello", line).lift
-// ).try(undefined)
+// )
+// # }.try(undefined)
 // ```
 set_file_position: [m: MonadIOFail] IOHandle -> CLong -> SeekWhence -> m ();
 set_file_position = |handle, offset, whence| lift_iofail $ do {
@@ -845,13 +898,15 @@ set_file_position = |handle, offset, whence| lift_iofail $ do {
 //
 // # Example
 // ```fix
-// with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+// # do {
+// with_temp_file("/tmp/mytemp", true, |(filepath, handle)|
 //   let pos = *get_file_position(handle);
 //   assert_eq(|_|"", 0.c_long, pos).lift;;
 //   write_string(handle, "hello");;
 //   let pos = *get_file_position(handle);
 //   assert_eq(|_|"", 5.c_long, pos).lift
-// ).try(undefined)
+// )
+// # }.try(undefined)
 // ```
 get_file_position: [m: MonadIOFail] IOHandle -> m CLong;
 get_file_position = |handle| lift_iofail $ do {

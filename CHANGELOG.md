@@ -4,6 +4,7 @@
 ### Changed
 - Incorporated `TEST[...]` syntax for some tests.
 - Reorganized some tests.
+- Updated some doctests.
 
 ## 0.11.0
 ### Changed
