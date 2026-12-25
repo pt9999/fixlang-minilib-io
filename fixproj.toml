@@ -1,6 +1,6 @@
 [general]
 name = "minilib-io"
-version = "0.11.0"
+version = "0.11.1-alpha.1"
 fix_version = "1.7.0"
 authors = ["pt9999"]
 license = "MIT"
@@ -28,6 +28,9 @@ files = [
     "tests/io/platform_test.fix",
     "tests/io/signal_test.fix",
 ]
+
+[clean]
+cleanup_commands = [["rm", "-f", "lib.o"]]
 
 [[dependencies]]
 name = "time"
