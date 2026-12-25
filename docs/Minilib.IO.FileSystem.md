@@ -1,6 +1,6 @@
 # Minilib.IO.FileSystem
 
-Defined in minilib-io@0.11.0
+Defined in minilib-io@0.11.1
 
 File system module. For example, finding files, checks if file or directory exists,
 getting file size and last modified time.
@@ -22,7 +22,7 @@ Type: `[m : Minilib.Monad.IO::MonadIOFail] Std::Path -> m ()`
 ##### Example
 
 ```fix
-chdir("/aaa/bbb/ccc").try(undefined)
+chdir("/aaa/bbb/ccc")
 ```
 
 #### creat
@@ -41,7 +41,7 @@ For details, see Linux manual page for [creat(3p)](https://man7.org/linux/man-pa
 ##### Example
 
 ```fix
-let fd = *creat("./new_file", 0o0644_U32).try(undefined);
+let fd = *creat("./new_file", 0o0644_U32);
 ```
 
 #### directory_exists
@@ -79,9 +79,8 @@ For details, see Linux manual page for [fdopen(3p)](https://man7.org/linux/man-p
 ##### Example
 
 ```fix
-let handle = *fdopen(1.c_int, "w").try(undefined);
-write_string(handle, "Hello world!\n").try(undefined);;
-flush(handle);;
+let handle = *fdopen(1.c_int, "w");
+write_string(handle, "Hello world!\n");;
 ```
 
 #### file_exists
@@ -121,9 +120,9 @@ Filepaths which are found by recursive-search in the specified directory and its
 ##### Example
 
 ```fix
-let files = *find_files("./lib").try(undefined);
+let files = *find_files("./lib");
 assert_eq(|_|"", ["./lib/io/errno.fix","./lib/io/file_system.fix",
-   "./lib/io/path.fix","./lib/io/platform.fix","./lib/io/signal.fix"], files)
+   "./lib/io/path.fix","./lib/io/platform.fix","./lib/io/signal.fix"], files).lift
 ```
 
 #### get_file_position
@@ -139,13 +138,13 @@ Gets the file position of a file handle relative to the start of the file.
 ##### Example
 
 ```fix
-with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+with_temp_file("/tmp/mytemp", true, |(filepath, handle)|
   let pos = *get_file_position(handle);
   assert_eq(|_|"", 0.c_long, pos).lift;;
   write_string(handle, "hello");;
   let pos = *get_file_position(handle);
   assert_eq(|_|"", 5.c_long, pos).lift
-).try(undefined)
+)
 ```
 
 #### getcwd
@@ -157,8 +156,8 @@ Type: `[m : Minilib.Monad.IO::MonadIOFail] m Std::String`
 ##### Example
 
 ```fix
-let path = *getcwd.try(undefined);
-// ==> `path` is the current working directory
+let path = *getcwd;
+println("current directory is " + path).lift
 ```
 
 #### list_dir
@@ -178,9 +177,9 @@ Filenames (sorted in lexicographical order) in the specified directory.
 ##### Example
 
 ```fix
-let files = *list_dir("./lib/io").try(undefined);
+let files = *list_dir("./lib/io");
 assert_eq(|_|"", ["errno.fix", "file_system.fix", "path.fix", "platform.fix",
-                  "signal.fix"], files)
+                  "signal.fix"], files).lift
 ```
 
 #### make_dirs
@@ -202,8 +201,8 @@ This mode is modified by the process's umask in the usual way.
 ##### Example
 
 ```fix
-make_dirs("./aaa/bbb/ccc", none()).try(undefined);;
-make_dirs("./aaa/bbb/ccc", some(0o0700_U32)).try(undefined) // Prohibit access by others
+make_dirs("./aaa/bbb/ccc", none());;         // Default permission
+make_dirs("./aaa/bbb/ccc", some(0o0700_U32)) // Prohibit access by others
 ```
 
 #### mkdir
@@ -225,8 +224,8 @@ This mode is modified by the process's umask in the usual way.
 ##### Example
 
 ```fix
-mkdir("./aaa/bbb/ccc", none()).try(undefined);;
-mkdir("./aaa/bbb/ccc", some(0o0700_U32)).try(undefined) // Prohibit access by others
+mkdir("./aaa/bbb/ccc", none());;         // Default permission
+mkdir("./aaa/bbb/ccc", some(0o0700_U32)) // Prohibit access by others
 ```
 
 #### open_pipe
@@ -241,12 +240,12 @@ For details, see Linux manual page for [pipe(2)](https://man7.org/linux/man-page
 ##### Example
 
 ```fix
-let (read_fh, write_fh) = *open_pipe.try(undefined);
-write_string(write_fh, "hello").try(undefined);;
-close_file(write_fh);;
-let line = *read_string(read_fh).try(undefined);
-assert_eq(|_|"", "hello", line);;
-close_file(read_fh)
+let (read_fh, write_fh) = *open_pipe;
+write_string(write_fh, "hello");;
+close_file(write_fh).lift;;
+let line = *read_string(read_fh);
+assert_eq(|_|"", "hello", line).lift;;
+close_file(read_fh).lift
 ```
 
 #### open_temp_file
@@ -279,26 +278,47 @@ The caller is responsible for performing any cleanup such as closing the file ha
 If `auto_unlink` is false, the caller must delete the temporary file later.
 
 ```fix
-let (filepath, handle) = *open_temp_file("/tmp/xxx", false).try(undefined);
-assert_eq(|_|"", true, *file_exists(filepath));;
-write_string(handle, "hello").try(undefined);;
-close_file(handle);;
-let line = *read_file_string(filepath).try(undefined);
-assert_eq(|_|"", "hello", line);;
-unlink(filepath).try(undefined)
+// Open a temporary file with auto_unlink = false
+let (filepath, handle) = *open_temp_file("/tmp/mytemp", false);
+
+// Since auto_unlink was false, the temporary file exists on the file system
+assert_eq(|_|"", true, *file_exists(filepath)).lift;;
+
+// Write some message and close it
+write_string(handle, "hello");;
+close_file(handle).lift;;
+
+// Read the contents and check it is expected message
+let line = *read_file_string(filepath);
+assert_eq(|_|"", "hello", line).lift;;
+
+// We have to delete the temporary file since auto_unlink was false
+unlink(filepath)
 ```
 
 If `auto_unlink` is true, the temporary file is deleted as soon as it is created and opened.
 
 ```fix
-let (filepath, handle) = *open_temp_file("/tmp/xxx", true).try(undefined);
-assert_eq(|_|"", false, *file_exists(filepath));;
-write_string(handle, "hello").try(undefined);;
-flush(handle);;
-set_file_position(handle, 0.c_long, seek_set()).try(undefined);;
-let line = *read_string(handle).try(undefined);
-assert_eq(|_|"", "hello", line);;
-close_file(handle)
+// Open a temporary file with auto_unlink = true
+let (filepath, handle) = *open_temp_file("/tmp/mytemp", true);
+
+// Since auto_unlink was true, the temporary file has been deleted as soon as the handle is opened
+assert_eq(|_|"", false, *file_exists(filepath)).lift;;
+
+// Write some message. Don't close the handle for now, since if we do so
+// we lost access to its contents anymore
+write_string(handle, "hello");;
+flush(handle).lift;;
+
+// Rewind the handle to the head of the file
+set_file_position(handle, 0.c_long, seek_set());;
+
+// Read the contents and check it is expected message
+let line = *read_string(handle);
+assert_eq(|_|"", "hello", line).lift;;
+
+// Now close the handle. The contents of the temporary file is lost forever.
+close_file(handle).lift
 ```
 
 #### pipe
@@ -313,7 +333,7 @@ For details, see Linux manual page for [pipe(2)](https://man7.org/linux/man-page
 ##### Example
 
 ```fix
-let (read_fd, write_fd) = *pipe.try(undefined);
+let (read_fd, write_fd) = *pipe;
 ```
 
 #### realpath
@@ -331,8 +351,8 @@ For detials, see Linux manual page for [realpath(3)](https://man7.org/linux/man-
 ##### Example
 
 ```fix
-let path = *realpath("./lib/io").try(undefined);
-// ==> `path` is the absolute path for "./lib/io"
+let path = *realpath("./lib/io");
+println("absolute path to `./lib/io` is " + path).lift
 ```
 
 #### rmdir
@@ -348,7 +368,7 @@ Type: `[m : Minilib.Monad.IO::MonadIOFail] Std::String -> m ()`
 ##### Example
 
 ```fix
-rmdir("./aaa/bbb/ccc").try(undefined)
+rmdir("./aaa/bbb/ccc")
 ```
 
 #### set_file_position
@@ -366,14 +386,14 @@ Sets the file position of a file handle.
 ##### Example
 
 ```fix
-with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+with_temp_file("/tmp/mytemp", true, |(filepath, handle)|
   write_string(handle, "world");;
   set_file_position(handle, 3.c_long, seek_set());;
   write_string(handle, "hello");;
   set_file_position(handle, -8.c_long, seek_end());;
   let line = *read_string(handle);
   assert_eq(|_|"", "worhello", line).lift
-).try(undefined)
+)
 ```
 
 #### symlink
@@ -392,7 +412,7 @@ For details, see Linux manual page for [symlink(2)](https://man7.org/linux/man-p
 ##### Example
 
 ```fix
-symlink("/usr/bin/ls", "./myls").try(undefined);;
+symlink("/usr/bin/ls", "./myls")
 ```
 
 #### unlink
@@ -410,7 +430,7 @@ For details, see Linux manual page for [unlink(2)](https://man7.org/linux/man-pa
 ##### Example
 
 ```fix
-unlink("an-old-file").try(undefined);;
+unlink("an-old-file")
 ```
 
 #### unlink_if_exists
@@ -430,7 +450,7 @@ For details, see Linux manual page for [unlink(2)](https://man7.org/linux/man-pa
 ##### Example
 
 ```fix
-unlink_if_exists("an-old-file").try(undefined);;
+unlink_if_exists("an-old-file")
 ```
 
 #### with_temp_file
@@ -456,14 +476,14 @@ On cleanup, the file handle will be closed, and the temporary file is unlinked i
 - `body`: A function that takes a file path and a file handle as arguments and returns an IOFail monad.
 
 ```fix
-with_temp_file("/tmp/xxx", true, |(filepath, handle)|
+with_temp_file("/tmp/mytemp", true, |(filepath, handle)|
   assert_eq(|_|"", false, *file_exists(filepath)).lift;;
   write_string(handle, "hello");;
   flush(handle).lift;;
   set_file_position(handle, 0.c_long, seek_set());;
   let line = *read_string(handle);
   assert_eq(|_|"", "hello", line).lift
-).try(undefined)
+)
 ```
 
 ### namespace Minilib.IO.FileSystem::FileStat
